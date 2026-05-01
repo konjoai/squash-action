@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate action.yml
+        run: |
+          python3 -c "
+          import yaml, sys
+          with open('action.yml') as f:
+              d = yaml.safe_load(f)
+          required = ['name', 'description', 'runs']
+          missing = [k for k in required if k not in d]
+          if missing:
+              print(f'ERROR: action.yml missing keys: {missing}', file=sys.stderr)
+              sys.exit(1)
+          print(f'action.yml OK: {d[\"name\"]}')
+          " || (pip install pyyaml -q && python3 -c "
+          import yaml, sys
+          with open('action.yml') as f:
+              d = yaml.safe_load(f)
+          required = ['name', 'description', 'runs']
+          missing = [k for k in required if k not in d]
+          if missing:
+              print(f'ERROR: action.yml missing keys: {missing}', file=sys.stderr)
+              sys.exit(1)
+          print(f'action.yml OK: {d[\"name\"]}')
+          ")
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ## squash-action ${{ github.ref_name }}
+
+            AI compliance gate for GitHub Actions — EU AI Act, NIST AI RMF, ISO 42001, OWASP LLM Top 10.
+
+            ### Usage
+
+            ```yaml
+            - uses: konjoai/squash-action@${{ github.ref_name }}
+              with:
+                model-path: ./my-model
+                policy: eu-ai-act
+                sign: true
+            ```
+
+            See [README](https://github.com/konjoai/squash-action#readme) for full documentation.

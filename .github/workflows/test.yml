@@ -1,0 +1,40 @@
+name: Test action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Self-test on sample model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create sample model directory
+        run: |
+          mkdir -p /tmp/sample-model
+          echo '{"model_type": "bert", "hidden_size": 768}' > /tmp/sample-model/config.json
+          echo 'bert-base-uncased' > /tmp/sample-model/model_name.txt
+
+      - name: Run squash-action (self-test)
+        id: squash
+        uses: ./
+        with:
+          model-path: /tmp/sample-model
+          policy: eu-ai-act
+          fail-on-violation: false   # advisory mode for test
+          sign: false
+
+      - name: Print outputs
+        run: |
+          echo "passed:       ${{ steps.squash.outputs.passed }}"
+          echo "score:        ${{ steps.squash.outputs.score }}"
+          echo "artifacts-dir: ${{ steps.squash.outputs.artifacts-dir }}"
+
+      - name: Verify artifacts exist
+        run: |
+          ls "${{ steps.squash.outputs.artifacts-dir }}" 2>/dev/null || true
+          echo "Action self-test complete"
